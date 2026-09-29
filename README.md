@@ -22,7 +22,7 @@ Option + Space → 好きなだけ話す(最大10分) → Option + Space → 数
 - Apple Silicon(M1 以降)の Mac、macOS 14 以降
 - 空き容量 約4GB(モデル約1.7GB + 部品 + ビルド)
 - [Homebrew](https://brew.sh)、Xcode Command Line Tools(`xcode-select --install`)
-- メモリ: 16GB 以上を推奨。使っていないときの常駐は数十MBで、処理中だけ最大約1.3GBを使い、終われば解放する
+- メモリ: 16GB 以上を推奨。使っていないときの常駐は数十MBで、標準モデルは処理中に最大約1.3GBを使う。高品質オプションの Qwen3 4B は実測約3.1GBで、使用可能メモリが6.5GB以上のときだけ選ぶ
 
 ## セットアップ
 
@@ -139,12 +139,12 @@ macOS の読み上げ音声4種 × 製品名を含む7文 = 28本で測りまし
 ```text
 マイク ──(30秒ごと・2秒重ねて)──▶ Whisper で文字起こし(録音中に裏で進む)
 停止 ──▶ 残りを文字起こし → つなぎ合わせ → 辞書で表記を直す → つなぎ言葉・言い直しを整理
-     ──▶ 小さなAI(Qwen2.5 1.5B)で句読点などを整える → 話した言葉が変わっていないか検査
+     ──▶ ローカルAIで句読点などを整える → 話した言葉が変わっていないか検査
      ──▶ ⌘V で今の入力欄へ(失敗してもクリップボードに残る)
 ```
 
 - 文字起こし: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) + Whisper large-v3-turbo(q5_0)
-- 文章の整形: [llama.cpp](https://github.com/ggml-org/llama.cpp) + Qwen2.5-1.5B-Instruct(Q4_K_M)
+- 文章の整形: [llama.cpp](https://github.com/ggml-org/llama.cpp) + Qwen2.5-1.5B-Instruct(Q4_K_M)。`./scripts/download_models.sh quality` で Qwen3-4B-Instruct-2507(Q4_K_M) を追加できる
 - どちらも処理のときだけ起動し、終わるとメモリを返す。メモリが足りないときは小さいモデルへ、さらに足りなければAIを使わない整形へ自動で切り替える
 - 詳しくは [ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -166,3 +166,4 @@ macOS の読み上げ音声4種 × 製品名を含む7文 = 28本で測りまし
   - whisper.cpp / llama.cpp: MIT
   - Whisper のモデル(OpenAI): MIT
   - Qwen2.5-1.5B-Instruct / 0.5B-Instruct(Alibaba Cloud): Apache License 2.0
+  - Qwen3-4B-Instruct-2507(Alibaba Cloud、GGUF 量子化は bartowski 配布版): Apache License 2.0

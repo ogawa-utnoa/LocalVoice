@@ -135,25 +135,36 @@ public final class ModelManager: @unchecked Sendable {
             }
         }
         
-        if mode == .emergency {
-            return nil
-        }
-        
         let models = scanAvailableModels(in: settings.modelsDirectory.isEmpty ? nil : settings.modelsDirectory)
+        let availableRAMMB = ResourceMonitor.shared.getMemoryStats().availableRAMMB
+        return Self.selectLLMModel(from: models, mode: mode, availableRAMMB: availableRAMMB)
+    }
+
+    /// Keep enough reclaimable RAM beyond the model's measured working set for other apps.
+    public static func selectLLMModel(
+        from models: [ModelDescriptor],
+        mode: AppOperatingMode,
+        availableRAMMB: Double
+    ) -> String? {
         let llmModels = models.filter { $0.isLLM }
-        
         switch mode {
         case .normal:
-            if let normalModel = llmModels.first(where: { $0.name.contains("1.5b") || $0.name.contains("1.7b") }) {
-                return normalModel.path
+            if availableRAMMB >= 6500,
+               let larger = llmModels.first(where: { $0.name.lowercased().contains("qwen3-4b-instruct-2507") }) {
+                return larger.path
             }
-            return llmModels.first?.path
+            if availableRAMMB >= 3500,
+               let smaller = llmModels.first(where: { $0.name.contains("1.5b") || $0.name.contains("1.7b") }) {
+                return smaller.path
+            }
+            return nil
             
         case .lowMemory:
-            if let lowModel = llmModels.first(where: { $0.name.contains("0.5b") || $0.name.contains("0.6b") }) {
+            if availableRAMMB >= 1500,
+               let lowModel = llmModels.first(where: { $0.name.contains("0.5b") || $0.name.contains("0.6b") }) {
                 return lowModel.path
             }
-            return llmModels.first?.path
+            return nil
             
         case .emergency:
             return nil

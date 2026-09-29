@@ -24,6 +24,7 @@ which whisper-cli llama-completion
 
 ```bash
 ./scripts/download_models.sh          # 推奨(約1.7GB)
+./scripts/download_models.sh quality  # 高品質の Qwen3 4B も(合計約4.2GB)
 ./scripts/download_models.sh full     # 予備モデルも(合計約2.7GB)
 ```
 

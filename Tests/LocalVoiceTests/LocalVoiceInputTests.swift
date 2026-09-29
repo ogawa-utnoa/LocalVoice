@@ -266,6 +266,23 @@ struct TestRunner {
             try assertNotNil(llm, "Should resolve LLM model for normal mode")
             print("    [Discovered] Whisper: \(URL(fileURLWithPath: whisper ?? "").lastPathComponent) | LLM: \(URL(fileURLWithPath: llm ?? "").lastPathComponent)")
         }
+        runTest(name: "ModelManager: Uses 4B only with memory headroom and falls back safely") {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let larger = dir.appendingPathComponent("qwen3-4b-instruct-2507-q4_k_m.gguf")
+            let smaller = dir.appendingPathComponent("qwen2.5-1.5b-instruct-q4_k_m.gguf")
+            let tiny = dir.appendingPathComponent("qwen2.5-0.5b-instruct-q4_k_m.gguf")
+            try Data().write(to: larger)
+            try Data().write(to: smaller)
+            try Data().write(to: tiny)
+            let models = ModelManager.shared.scanAvailableModels(in: dir.path)
+            try assertEqual(ModelManager.selectLLMModel(from: models, mode: .normal, availableRAMMB: 6500).map { URL(fileURLWithPath: $0).lastPathComponent }, larger.lastPathComponent)
+            try assertEqual(ModelManager.selectLLMModel(from: models, mode: .normal, availableRAMMB: 6000).map { URL(fileURLWithPath: $0).lastPathComponent }, smaller.lastPathComponent)
+            try assertEqual(ModelManager.selectLLMModel(from: models, mode: .lowMemory, availableRAMMB: 2500).map { URL(fileURLWithPath: $0).lastPathComponent }, tiny.lastPathComponent)
+            try assertEqual(ModelManager.selectLLMModel(from: models, mode: .lowMemory, availableRAMMB: 1200), nil)
+            try assertEqual(ModelManager.selectLLMModel(from: models, mode: .emergency, availableRAMMB: 9000), nil)
+        }
         
         // 9. Shortcut Manager Customization Tests
         print("\n[Shortcut Manager Customization Tests]")

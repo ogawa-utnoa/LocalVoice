@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Downloads the models listed in Models/manifest.tsv and verifies their SHA-256.
 #   ./scripts/download_models.sh            # recommended set (~1.7GB): Whisper large-v3-turbo + Qwen2.5 1.5B
+#   ./scripts/download_models.sh quality    # + Qwen3 4B (~4.2GB total)
 #   ./scripts/download_models.sh full       # + low-memory fallbacks (~2.7GB): Whisper small + Qwen2.5 0.5B
 set -euo pipefail
 
@@ -12,8 +13,9 @@ TARGET="${1:-recommended}"
 
 case "$TARGET" in
     recommended) SETS="recommended" ;;
+    quality)     SETS="recommended quality" ;;
     full)        SETS="recommended lowmemory" ;;
-    *) echo "Usage: $0 [recommended|full]"; exit 1 ;;
+    *) echo "Usage: $0 [recommended|quality|full]"; exit 1 ;;
 esac
 
 mkdir -p "$MODELS_DIR"

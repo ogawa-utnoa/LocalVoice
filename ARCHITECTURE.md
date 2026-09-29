@@ -41,7 +41,7 @@ VoiceInputCoordinator ── 状態: 待機 → 録音中 → 文字起こし中
 
 - アプリ本体は常駐して数十MB。Whisper と LLM は処理のときだけ別プロセスで起動し、終われば OS がメモリを回収する
 - Whisper と LLM は同時に動かない(文字起こしが終わってから整形する)
-- 実測の最大メモリ: whisper large-v3-turbo q5_0 約870MB、Qwen2.5 1.5B Q4 約1.3GB
+- 実測の最大メモリ: whisper large-v3-turbo q5_0 約870MB、Qwen2.5 1.5B Q4 約1.3GB、Qwen3 4B Q4 約3.1GB
 
 空きメモリに応じて、使うモデルを自動で切り替えます([Models/README.md](Models/README.md))。
 切り替えても、録音した音声や文字起こしの結果は失われません。
@@ -54,7 +54,7 @@ VoiceInputCoordinator ── 状態: 待機 → 録音中 → 文字起こし中
   → VocabularyNormalizer 辞書の聞き間違いを正しい表記へ(「クロード」→ Claude)。単語の区切りを見て置き換える
   → FillerProcessor      「えーっと」「あのー」などを消す(「あの人」「まあまあ」は残す)
   → RewriteDetector      「火曜日、いや水曜日」→「水曜日」などの言い直しを反映
-  → LLMService           Qwen2.5 1.5B で句読点・残ったつなぎ言葉を整える(長文は約500字ごと)
+  → LLMService           使用可能メモリ6.5GB以上なら導入済みのQwen3 4B、少なければQwen2.5 1.5Bで整える(長文は約500字ごと)
   → EditGuard            話した言葉が変わっていないか、ブロックごとに検査。不合格なら整形前の文を使う
   → IntegrityValidator   数字・日付・URL・メール・辞書の語が消えたり変わったりしていないか検査
   → TextNormalizer       句読点と改行の最終調整
