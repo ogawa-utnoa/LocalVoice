@@ -63,6 +63,28 @@ public final class LLMService: @unchecked Sendable {
     }
     
     private init() {}
+
+    /// Editing is intentionally separate from dictation's EditGuard: an explicit rewrite may change wording.
+    /// Keep the selected text out of command arguments and delete the private prompt file after completion.
+    public func completeEditingInstruction(prompt: String, modelPath: String) async throws -> (text: String, durationSeconds: Double) {
+        guard let binary = findLlamaBinary() else { throw LLMError.binaryNotFound }
+        guard FileManager.default.fileExists(atPath: modelPath) else { throw LLMError.modelNotFound(modelPath) }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("localvoice-edit-\(UUID().uuidString).txt")
+        guard FileManager.default.createFile(atPath: file.path, contents: Data(prompt.utf8), attributes: [.posixPermissions: 0o600]) else {
+            throw LLMError.executionFailed(-1, "一時ファイルを作成できません。")
+        }
+        defer { try? FileManager.default.removeItem(at: file) }
+        let output = try await ProcessRunner.run(executable: binary, arguments: [
+            "-m", modelPath, "-f", file.path, "-c", "4096", "-t", "4", "-n", "1536", "--temp", "0",
+            "-no-cnv", "--no-display-prompt", "--no-warmup"
+        ], timeout: 90)
+        if output.timedOut { throw LLMError.timedOut }
+        // stderr can contain the user's input. Never expose it to app logs or error messages.
+        guard output.exitCode == 0 else { throw LLMError.executionFailed(output.exitCode, "書き換え処理が終了しました。") }
+        let text = Self.cleanLLMOutput(output.stdout)
+        guard !text.isEmpty else { throw LLMError.emptyResponse }
+        return (text, output.durationSeconds)
+    }
     
     public func findLlamaBinary() -> String? {
         for path in binaryPaths {

@@ -6,11 +6,26 @@ public final class GlobalShortcutManager: @unchecked Sendable {
     public static let shared = GlobalShortcutManager()
     
     private var hotKeyRef: EventHotKeyRef?
+    private var editingHotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
     private var globalMonitor: Any?
     private var localMonitor: Any?
     
     public var onTrigger: (@Sendable () -> Void)?
+    public var onSelectionEditTrigger: (@Sendable () -> Void)?
+
+    public static func selectionEditingShortcut(for settings: LocalVoiceSettings) -> (keyCode: UInt16, modifiers: NSEvent.ModifierFlags) {
+        var modifiers: NSEvent.ModifierFlags = [.option, .shift]
+        if settings.shortcutKeyCode == 49 && settings.shortcutModifiers == modifiers.rawValue {
+            modifiers.insert(.control)
+        }
+        return (49, modifiers)
+    }
+
+    public static func selectionEditingShortcutName(for settings: LocalVoiceSettings) -> String {
+        let binding = selectionEditingShortcut(for: settings)
+        return formatShortcut(keyCode: binding.keyCode, modifiers: binding.modifiers)
+    }
     
     private let hotKeySignature: OSType = 0x4C564950 // 'LVIP'
     private let hotKeyId: UInt32 = 1
@@ -30,11 +45,14 @@ public final class GlobalShortcutManager: @unchecked Sendable {
         
         // 2. Backup NSEvent monitors using deviceIndependentFlagsMask
         let cleanTargetMask = targetModifiers.rawValue
+        let editing = Self.selectionEditingShortcut(for: SettingsStore.shared.settings)
         
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let cleanEventMask = event.modifierFlags.intersection(.deviceIndependentFlagsMask).intersection([.control, .option, .shift, .command]).rawValue
             if event.keyCode == targetKeyCode && cleanEventMask == cleanTargetMask {
                 self?.handleTrigger()
+            } else if event.keyCode == editing.keyCode && cleanEventMask == editing.modifiers.rawValue {
+                self?.handleTrigger(editing: true)
             }
         }
         
@@ -42,6 +60,9 @@ public final class GlobalShortcutManager: @unchecked Sendable {
             let cleanEventMask = event.modifierFlags.intersection(.deviceIndependentFlagsMask).intersection([.control, .option, .shift, .command]).rawValue
             if event.keyCode == targetKeyCode && cleanEventMask == cleanTargetMask {
                 self?.handleTrigger()
+                return nil
+            } else if event.keyCode == editing.keyCode && cleanEventMask == editing.modifiers.rawValue {
+                self?.handleTrigger(editing: true)
                 return nil
             }
             return event
@@ -54,6 +75,10 @@ public final class GlobalShortcutManager: @unchecked Sendable {
         if let ref = hotKeyRef {
             UnregisterEventHotKey(ref)
             hotKeyRef = nil
+        }
+        if let ref = editingHotKeyRef {
+            UnregisterEventHotKey(ref)
+            editingHotKeyRef = nil
         }
         if let hRef = eventHandlerRef {
             RemoveEventHandler(hRef)
@@ -70,14 +95,14 @@ public final class GlobalShortcutManager: @unchecked Sendable {
     }
     
     private var lastTriggerTime: TimeInterval = 0
-    private func handleTrigger() {
+    private func handleTrigger(editing: Bool = false) {
         // Debounce triggers within 300ms to avoid double toggles from Carbon + NSEvent
         let now = Date().timeIntervalSince1970
         guard now - lastTriggerTime > 0.35 else { return }
         lastTriggerTime = now
         
         AppLogger.shared.info("Shortcut triggered (Toggle recording requested)")
-        onTrigger?()
+        if editing { onSelectionEditTrigger?() } else { onTrigger?() }
     }
     
     private func registerCarbonHotKey(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) {
@@ -94,8 +119,9 @@ public final class GlobalShortcutManager: @unchecked Sendable {
                 nil,
                 &hotKeyID
             )
-            if status == noErr && hotKeyID.signature == 0x4C564950 && hotKeyID.id == 1 {
-                GlobalShortcutManager.shared.handleTrigger()
+            if status == noErr && hotKeyID.signature == 0x4C564950 {
+                if hotKeyID.id == 1 { GlobalShortcutManager.shared.handleTrigger() }
+                if hotKeyID.id == 2 { GlobalShortcutManager.shared.handleTrigger(editing: true) }
             }
             return noErr
         }
@@ -117,6 +143,14 @@ public final class GlobalShortcutManager: @unchecked Sendable {
             0,
             &hotKeyRef
         )
+        let editing = Self.selectionEditingShortcut(for: SettingsStore.shared.settings)
+        var editMods = UInt32(optionKey | shiftKey)
+        if editing.modifiers.contains(.control) { editMods |= UInt32(controlKey) }
+        let editStatus = RegisterEventHotKey(UInt32(editing.keyCode), editMods,
+            EventHotKeyID(signature: hotKeySignature, id: 2), GetApplicationEventTarget(), 0, &editingHotKeyRef)
+        if editStatus != noErr {
+            AppLogger.shared.warn("Editing hotkey registration failed (OSStatus \(editStatus))")
+        }
         if status == noErr {
             AppLogger.shared.info("Carbon hotkey registered")
         } else {

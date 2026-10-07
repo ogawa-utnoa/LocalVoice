@@ -6,6 +6,11 @@ public struct ModelDescriptor: Equatable, Hashable {
     public let fileSizeMB: Double
     public let isWhisper: Bool
     public let isLLM: Bool
+
+    public init(name: String, path: String, fileSizeMB: Double, isWhisper: Bool, isLLM: Bool) {
+        self.name = name; self.path = path; self.fileSizeMB = fileSizeMB
+        self.isWhisper = isWhisper; self.isLLM = isLLM
+    }
 }
 
 public final class ModelManager: @unchecked Sendable {

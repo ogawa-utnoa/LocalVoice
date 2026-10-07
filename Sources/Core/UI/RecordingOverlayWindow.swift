@@ -17,7 +17,7 @@ public struct RecordingOverlayView: View {
                     .opacity(0.4 + Double(min(1.0, coordinator.currentAudioLevel * 5)))
                     .animation(.easeInOut(duration: 0.2), value: coordinator.currentAudioLevel)
                 
-                Text("録音中")
+                Text(coordinator.isSelectionEditing ? "書き換え指示を録音中" : "録音中")
                     .bold()
                     .foregroundColor(.white)
                 
@@ -27,7 +27,7 @@ public struct RecordingOverlayView: View {
                 
                 Spacer()
                 
-                Text("[\(SettingsStore.shared.settings.shortcutDisplayName)] で停止")
+                Text("[\(coordinator.activeShortcutName)] で停止")
                     .font(.caption)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -47,6 +47,8 @@ public struct RecordingOverlayView: View {
                 Text("文章整文中...")
                     .bold()
                     .foregroundColor(.white)
+            case .reviewing:
+                EmptyView()
                 
             case .inserting:
                 Text("✍️")
@@ -109,7 +111,7 @@ public final class RecordingOverlayController: @unchecked Sendable {
         switch state {
         case .recording, .transcribing, .rewriting, .inserting, .done, .error:
             showOverlay()
-        case .idle:
+        case .idle, .reviewing:
             hideOverlay()
         }
     }

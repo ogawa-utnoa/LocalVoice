@@ -58,9 +58,18 @@ public final class ClipboardService: @unchecked Sendable {
     /// Requires Accessibility permission; without it macOS silently drops the events.
     @discardableResult
     public func sendPasteEvent() -> Bool {
+        sendCommandKey(CGKeyCode(kVK_ANSI_V))
+    }
+
+    @discardableResult
+    public func sendCopyEvent() -> Bool {
+        sendCommandKey(CGKeyCode(kVK_ANSI_C))
+    }
+
+    private func sendCommandKey(_ keyCode: CGKeyCode) -> Bool {
         let source = CGEventSource(stateID: .hidSystemState)
         let cmdKey = CGKeyCode(kVK_Command)
-        let vKey = CGKeyCode(kVK_ANSI_V) // same physical key on JIS and US keyboards
+        let vKey = keyCode // same physical key on JIS and US keyboards
 
         guard let cmdDown = CGEvent(keyboardEventSource: source, virtualKey: cmdKey, keyDown: true),
               let vDown = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: true),

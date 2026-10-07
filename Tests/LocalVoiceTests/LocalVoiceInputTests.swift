@@ -9,7 +9,7 @@ private var totalTestsRun = 0
 private var totalTestsPassed = 0
 private var totalTestsFailed = 0
 
-private func runTest(name: String, block: () throws -> Void) {
+func runTest(name: String, block: () throws -> Void) {
     totalTestsRun += 1
     do {
         try block()
@@ -21,7 +21,7 @@ private func runTest(name: String, block: () throws -> Void) {
     }
 }
 
-private func runAsyncTest(name: String, block: () async throws -> Void) async {
+func runAsyncTest(name: String, block: () async throws -> Void) async {
     totalTestsRun += 1
     do {
         try await block()
@@ -38,15 +38,15 @@ private struct TestFailure: Error, CustomStringConvertible {
     var description: String { message }
 }
 
-private func assertTrue(_ condition: Bool, _ message: String = "Expected true but got false", file: String = #file, line: Int = #line) throws {
+func assertTrue(_ condition: Bool, _ message: String = "Expected true but got false", file: String = #file, line: Int = #line) throws {
     if !condition { throw TestFailure(message: "\(message) at \(file):\(line)") }
 }
 
-private func assertFalse(_ condition: Bool, _ message: String = "Expected false but got true", file: String = #file, line: Int = #line) throws {
+func assertFalse(_ condition: Bool, _ message: String = "Expected false but got true", file: String = #file, line: Int = #line) throws {
     if condition { throw TestFailure(message: "\(message) at \(file):\(line)") }
 }
 
-private func assertEqual<T: Equatable>(_ actual: T, _ expected: T, _ message: String = "", file: String = #file, line: Int = #line) throws {
+func assertEqual<T: Equatable>(_ actual: T, _ expected: T, _ message: String = "", file: String = #file, line: Int = #line) throws {
     if actual != expected {
         throw TestFailure(message: "Expected [\(expected)] but got [\(actual)]. \(message) at \(file):\(line)")
     }
@@ -64,6 +64,13 @@ struct TestRunner {
         print("\n=======================================================")
         print("  Running LocalVoice Test Suite (Pure Swift)")
         print("=======================================================\n")
+        runSelectionEditingTests()
+        if CommandLine.arguments.contains("--selection-edit-e2e") {
+            await runSelectionEditingModelTests()
+            print("書き換え検査: \(totalTestsPassed)/\(totalTestsRun) 成功、失敗 \(totalTestsFailed)")
+            if totalTestsFailed > 0 { exit(1) }
+            return
+        }
         
         // 1. Audio & Chunk Tests
         print("[Audio & Chunking Tests]")

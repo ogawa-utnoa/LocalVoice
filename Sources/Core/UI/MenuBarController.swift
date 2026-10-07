@@ -48,6 +48,9 @@ public final class MenuBarController: NSObject, @unchecked Sendable {
         case .rewriting:
             button.title = "✨ 整文中"
             button.toolTip = "ローカルLLMで文章を整文中..."
+        case .reviewing:
+            button.title = "📝 確認"
+            button.toolTip = "書き換え結果を確認してから反映してください"
         case .inserting:
             button.title = "✍️ 挿入中"
             button.toolTip = "アクティブな入力欄へ自動挿入中..."
@@ -75,10 +78,16 @@ public final class MenuBarController: NSObject, @unchecked Sendable {
         menu.addItem(NSMenuItem.separator())
         
         // Toggle Recording Item
-        let toggleTitle = isRecording ? "録音を停止して文章を挿入 (\(shortcut))" : "録音を開始 (\(shortcut))"
+        let stopTitle = coordinator.isSelectionEditing ? "録音を停止して書き換え結果を確認" : "録音を停止して文章を挿入"
+        let toggleTitle = isRecording ? "\(stopTitle) (\(coordinator.activeShortcutName))" : "録音を開始 (\(shortcut))"
         let toggleItem = NSMenuItem(title: toggleTitle, action: #selector(toggleRecordingAction), keyEquivalent: "")
         toggleItem.target = self
         menu.addItem(toggleItem)
+        let editName = GlobalShortcutManager.selectionEditingShortcutName(for: SettingsStore.shared.settings)
+        let editTitle = coordinator.currentState == .reviewing ? "書き換え結果の確認に戻る" : "選択文を音声で書き換え (\(editName))"
+        let editItem = NSMenuItem(title: editTitle, action: #selector(toggleSelectionEditAction), keyEquivalent: "")
+        editItem.target = self
+        menu.addItem(editItem)
         
         menu.addItem(NSMenuItem.separator())
         
@@ -120,6 +129,10 @@ public final class MenuBarController: NSObject, @unchecked Sendable {
         Task { @MainActor in
             await VoiceInputCoordinator.shared.toggleRecording()
         }
+    }
+
+    @objc private func toggleSelectionEditAction() {
+        Task { @MainActor in await VoiceInputCoordinator.shared.toggleSelectionEditing() }
     }
     
     @objc private func openSettingsAction() {

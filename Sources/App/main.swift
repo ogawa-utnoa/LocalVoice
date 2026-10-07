@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         GlobalShortcutManager.shared.startMonitoring()
+        GlobalShortcutManager.shared.onSelectionEditTrigger = {
+            Task { @MainActor in await VoiceInputCoordinator.shared.toggleSelectionEditing() }
+        }
         
         // Check initial permissions in background
         Task {

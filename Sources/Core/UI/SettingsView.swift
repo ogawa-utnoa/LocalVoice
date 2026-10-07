@@ -15,68 +15,69 @@ public struct SettingsView: View {
     public var body: some View {
         TabView {
             // General Tab
-            Form {
-                Section(header: Text("グローバルショートカット設定").bold()) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text("現在のショートカット:")
-                            Spacer()
-                            Text(settings.shortcutDisplayName)
-                                .font(.system(.body, design: .monospaced))
-                                .bold()
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(isRecordingShortcut ? Color.orange.opacity(0.2) : Color.blue.opacity(0.15))
-                                .foregroundColor(isRecordingShortcut ? .orange : .blue)
-                                .cornerRadius(6)
-                        }
+            ScrollView {
+                Form {
+                    Section(header: Text("グローバルショートカット設定").bold()) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("現在のショートカット:")
+                                Spacer()
+                                Text(settings.shortcutDisplayName)
+                                    .font(.system(.body, design: .monospaced))
+                                    .bold()
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 4)
+                                    .background(isRecordingShortcut ? Color.orange.opacity(0.2) : Color.blue.opacity(0.15))
+                                    .foregroundColor(isRecordingShortcut ? .orange : .blue)
+                                    .cornerRadius(6)
+                            }
                         
-                        HStack {
-                            if isRecordingShortcut {
-                                Button("キャンセル (Esc)") {
-                                    stopRecordingShortcut()
-                                }
-                                .buttonStyle(.bordered)
+                            HStack {
+                                if isRecordingShortcut {
+                                    Button("キャンセル (Esc)") {
+                                        stopRecordingShortcut()
+                                    }
+                                    .buttonStyle(.bordered)
                                 
-                                Text("任意のキーの組み合わせを押してください...")
-                                    .font(.caption)
-                                    .foregroundColor(.orange)
-                            } else {
-                                Button("ショートカットを変更...") {
-                                    startRecordingShortcut()
+                                    Text("任意のキーの組み合わせを押してください...")
+                                        .font(.caption)
+                                        .foregroundColor(.orange)
+                                } else {
+                                    Button("ショートカットを変更...") {
+                                        startRecordingShortcut()
+                                    }
+                                    .buttonStyle(.borderedProminent)
                                 }
-                                .buttonStyle(.borderedProminent)
                             }
-                        }
                         
-                        // Shortcut presets
-                        HStack(spacing: 8) {
-                            Text("プリセット:")
-                                .font(.caption).foregroundColor(.secondary)
+                            // Shortcut presets
+                            HStack(spacing: 8) {
+                                Text("プリセット:")
+                                    .font(.caption).foregroundColor(.secondary)
                             
-                            Button("⌥ Space") {
-                                applyPreset(keyCode: 49, modifiers: .option, name: "Option + Space")
-                            }
-                            .buttonStyle(.borderless).font(.caption)
+                                Button("⌥ Space") {
+                                    applyPreset(keyCode: 49, modifiers: .option, name: "Option + Space")
+                                }
+                                .buttonStyle(.borderless).font(.caption)
                             
-                            Button("⌃ Space") {
-                                applyPreset(keyCode: 49, modifiers: .control, name: "Control + Space")
-                            }
-                            .buttonStyle(.borderless).font(.caption)
+                                Button("⌃ Space") {
+                                    applyPreset(keyCode: 49, modifiers: .control, name: "Control + Space")
+                                }
+                                .buttonStyle(.borderless).font(.caption)
                             
-                            Button("⇧⌘ Space") {
-                                applyPreset(keyCode: 49, modifiers: [.shift, .command], name: "Command + Shift + Space")
-                            }
-                            .buttonStyle(.borderless).font(.caption)
+                                Button("⇧⌘ Space") {
+                                    applyPreset(keyCode: 49, modifiers: [.shift, .command], name: "Command + Shift + Space")
+                                }
+                                .buttonStyle(.borderless).font(.caption)
                             
-                            Button("F2") {
-                                applyPreset(keyCode: 120, modifiers: [], name: "F2")
+                                Button("F2") {
+                                    applyPreset(keyCode: 120, modifiers: [], name: "F2")
+                                }
+                                .buttonStyle(.borderless).font(.caption)
                             }
-                            .buttonStyle(.borderless).font(.caption)
                         }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
-                }
                 
                 Section(header: Text("録音と挿入").bold()) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -89,11 +90,21 @@ public struct SettingsView: View {
                     Toggle("完了時にクリップボードへコピー", isOn: $settings.copyToClipboardOnFinish)
                     Toggle("処理後に一時音声を削除 (プライバシー保護)", isOn: $settings.deleteAudioAfterProcessing)
                 }
-                
-                Section(header: Text("整文エンジン").bold()) {
-                    Toggle("フィラー自動除去 (あー、えー等)", isOn: $settings.enableFillerRemoval)
-                    Toggle("ローカルLLMによる整文 (言い直し・段落整形)", isOn: $settings.enableLLMRewrite)
+                Section(header: Text("選択した文章を音声で書き換え").bold()) {
+                    Text(GlobalShortcutManager.selectionEditingShortcutName(for: settings))
+                        .font(.system(.body, design: .monospaced)).bold()
+                    Text("文章を選択してショートカットを押し、「短くして」「丁寧にして」「要約して」と話します。同じキーで停止し、結果を確認してから反映します。")
+                        .font(.caption).foregroundColor(.secondary)
+                    Text("Qwen3 4B・空きメモリ6500 MB以上。選択は1500文字以内、指示の録音は最大1分です。")
+                        .font(.caption).foregroundColor(.secondary)
                 }
+                
+                    Section(header: Text("整文エンジン").bold()) {
+                        Toggle("フィラー自動除去 (あー、えー等)", isOn: $settings.enableFillerRemoval)
+                        Toggle("ローカルLLMによる整文 (言い直し・段落整形)", isOn: $settings.enableLLMRewrite)
+                    }
+                }
+                .padding()
             }
             .formStyle(.grouped)
             .tabItem {
