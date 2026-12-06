@@ -56,7 +56,7 @@ cat << EOF > "$CONTENTS_DIR/Info.plist"
     <key>LSUIElement</key>
     <true/>
     <key>NSMicrophoneUsageDescription</key>
-    <string>マイク音声をローカルで文字起こしするためにマイクへのアクセス権限が必要です。音声は外部へ送信されません。</string>
+    <string>マイク音声を Mac の中で文字起こしするために、マイクへのアクセス権限が必要です。</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>アクティブな入力欄へ文字起こし文章を直接挿入するために権限が必要です。</string>
     <key>NSAccessibilityUsageDescription</key>
